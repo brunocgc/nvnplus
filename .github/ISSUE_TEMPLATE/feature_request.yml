@@ -9,20 +9,14 @@ body:
         Obrigado por sugerir uma nova funcionalidade para o **NVN.PLUS**! Por favor, preencha os campos abaixo com o máximo de detalhes possível.
 
   - type: dropdown
-    id: area
+    id: servico
     attributes:
-      label: Área do Projeto
-      description: Em qual área do NVN.PLUS esta funcionalidade se encaixa?
+      label: Serviço
       options:
-        - WhatsApp / Conexão
-        - FlowBuilder / Chatbot
-        - CRM / Atendimento
-        - API / Webhooks / Integrações
-        - Docker / Instalação
-        - Configuração / Variáveis de Ambiente
-        - Relatórios
-        - Interface / UX
-        - Outro
+        - NvN.Plus
+        - NvN.Plus TV
+        - Line4You
+        - APItu
     validations:
       required: true
 

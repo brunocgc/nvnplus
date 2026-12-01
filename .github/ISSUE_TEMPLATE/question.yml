@@ -10,18 +10,14 @@ body:
         Use este formulario para perguntas sobre o NVN.PLUS.
 
   - type: dropdown
-    id: area
+    id: servico
     attributes:
-      label: Area da duvida
+      label: Serviço
       options:
-        - WhatsApp / Conexao
-        - FlowBuilder / Chatbot
-        - CRM / Atendimento
-        - API / Webhooks / Integracoes
-        - Docker / Instalacao
-        - Configuracao / Variaveis de ambiente
-        - Relatorios
-        - Outro
+        - NvN.Plus
+        - NvN.Plus TV
+        - Line4You
+        - APItu
     validations:
       required: true
 

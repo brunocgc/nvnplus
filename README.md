@@ -13,6 +13,15 @@ Its purpose is exclusively to:
 
 If you are looking for the software itself, please visit the official channels provided by the nvnplus team.
 
+### Issue services
+
+Bug reports, feature requests, and questions require selecting one service:
+
+- **NvN.Plus** — Omnichannel
+- **NvN.Plus TV** — IPTV
+- **Line4You** — Lineage 2
+- **APItu** — WhatsApp API
+
 ### How to contribute
 
 | What you want to do | Where to go |
@@ -36,6 +45,15 @@ Seu objetivo é exclusivamente:
 - 💬 **Hospedar Discussões** — compartilhe ideias, faça perguntas, solicite funcionalidades e interaja com a comunidade.
 
 Se você está procurando o software em si, acesse os canais oficiais disponibilizados pela equipe nvnplus.
+
+### Serviços nas issues
+
+Ao abrir um relato de bug, solicitação de funcionalidade ou pergunta, selecione o serviço correspondente:
+
+- **NvN.Plus** — Omnichannel
+- **NvN.Plus TV** — IPTV
+- **Line4You** — Lineage 2
+- **APItu** — API WhatsApp
 
 ### Como contribuir
 
