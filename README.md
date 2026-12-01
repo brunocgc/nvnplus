@@ -17,10 +17,10 @@ If you are looking for the software itself, please visit the official channels p
 
 Bug reports, feature requests, and questions require selecting one service:
 
-- **NvN.Plus** — Omnichannel
-- **NvN.Plus TV** — IPTV
-- **Line4You** — Lineage 2
-- **APItu** — WhatsApp API
+- **NvN.Plus**
+- **NvN.Plus TV**
+- **Line4You**
+- **APItu**
 
 On submission, the issue is copied to the selected service repository and remains open here for the reporter. The destination repositories are private, so access to the copy requires repository access.
 
@@ -52,10 +52,10 @@ Se você está procurando o software em si, acesse os canais oficiais disponibil
 
 Ao abrir um relato de bug, solicitação de funcionalidade ou pergunta, selecione o serviço correspondente:
 
-- **NvN.Plus** — Omnichannel
-- **NvN.Plus TV** — IPTV
-- **Line4You** — Lineage 2
-- **APItu** — API WhatsApp
+- **NvN.Plus**
+- **NvN.Plus TV**
+- **Line4You**
+- **APItu**
 
 Ao enviar, a issue é copiada para o repositório do serviço e permanece aberta aqui para quem relatou. Os repositórios de destino são privados; acessar a cópia exige permissão no repositório.
 

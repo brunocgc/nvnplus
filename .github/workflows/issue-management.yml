@@ -2,9 +2,65 @@ name: Gerenciamento de Issues
 
 on:
   issues:
-    types: [opened, labeled, edited]
+    types: [opened, labeled, edited, closed, reopened]
+  issue_comment:
+    types: [created]
 
 jobs:
+  telegram-notification:
+    name: Notificar Telegram
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'issue_comment' ||
+      github.event.action == 'opened' ||
+      github.event.action == 'edited' ||
+      github.event.action == 'closed' ||
+      github.event.action == 'reopened'
+    steps:
+      - name: Enviar notificação
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::Configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets."
+            exit 1
+          fi
+
+          case "$EVENT_NAME:$EVENT_ACTION" in
+            issues:opened) EVENT_LABEL="Nova issue"; DETAILS="$ISSUE_BODY" ;;
+            issues:edited) EVENT_LABEL="Issue atualizada"; DETAILS="$ISSUE_BODY" ;;
+            issues:closed) EVENT_LABEL="Issue fechada"; DETAILS="" ;;
+            issues:reopened) EVENT_LABEL="Issue reaberta"; DETAILS="" ;;
+            issue_comment:created) EVENT_LABEL="Novo comentário"; DETAILS="${COMMENT_AUTHOR}: ${COMMENT_BODY}" ;;
+            *) echo "Evento ignorado: $EVENT_NAME/$EVENT_ACTION"; exit 0 ;;
+          esac
+
+          MESSAGE=$(printf '%s\n\n%s\n%s\n#%s %s\nAutor: %s' \
+            "$EVENT_LABEL" "$REPOSITORY" "$ISSUE_TITLE" "$ISSUE_NUMBER" "$ISSUE_URL" "$ISSUE_AUTHOR")
+          if [ -n "$DETAILS" ]; then
+            MESSAGE=$(printf '%s\n\n%s' "$MESSAGE" "$DETAILS")
+          fi
+
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MESSAGE}" \
+            --data-urlencode "disable_web_page_preview=true")
+          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+
   welcome:
     name: Mensagem de Boas-vindas
     runs-on: ubuntu-latest
