@@ -1,12 +1,9 @@
-name: Mirror Issues to nvngroup/nvnplus
+name: Route Issues by Service
 
-# This workflow mirrors issues from brunocgc/nvnplus (client-facing repo)
-# to nvngroup/nvnplus (main project repo).
-#
-# Required secret:
-#   MIRROR_PAT - A Personal Access Token (PAT) or Fine-grained token with
-#                "Issues: Read and Write" permission on nvngroup/nvnplus.
-#                Configure it at: Settings > Secrets and variables > Actions.
+# Required Actions secrets:
+#   NVNGROUP_ISSUES_TOKEN - Issues read/write access to nvngroup/nvnplus and nvngroup/apitu.
+#   BRUNOCGC_ISSUES_TOKEN - Issues read/write access to brunocgc/tv and brunocgc/line4you.
+# Fine-grained tokens must be created separately for each repository owner.
 
 on:
   issues:
@@ -16,8 +13,6 @@ on:
       - deleted
       - closed
       - reopened
-      - labeled
-      - unlabeled
 
 jobs:
   mirror-issue:
@@ -26,19 +21,39 @@ jobs:
       issues: read
 
     steps:
-      - name: Mirror issue to nvngroup/nvnplus
+      - name: Route issue to selected service repository
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NVNGROUP_ISSUES_TOKEN: ${{ secrets.NVNGROUP_ISSUES_TOKEN }}
+          BRUNOCGC_ISSUES_TOKEN: ${{ secrets.BRUNOCGC_ISSUES_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_STATE: ${{ github.event.issue.state }}
           EVENT_ACTION: ${{ github.event.action }}
           SOURCE_REPO: brunocgc/nvnplus
-          TARGET_REPO: nvngroup/nvnplus
         run: |
           set -euo pipefail
+
+          SERVICE=$(printf '%s\n' "$ISSUE_BODY" | tr -d '\r' | awk '
+            $0 == "### Serviço" { in_service=1; next }
+            in_service && /^### / { exit }
+            in_service && NF { print; exit }
+          ')
+
+          case "$SERVICE" in
+            "NvN.Plus") TARGET_REPO="nvngroup/nvnplus"; GH_TOKEN="$NVNGROUP_ISSUES_TOKEN" ;;
+            "NvN.Plus TV") TARGET_REPO="brunocgc/tv"; GH_TOKEN="$BRUNOCGC_ISSUES_TOKEN" ;;
+            "Line4You") TARGET_REPO="brunocgc/line4you"; GH_TOKEN="$BRUNOCGC_ISSUES_TOKEN" ;;
+            "APItu") TARGET_REPO="nvngroup/apitu"; GH_TOKEN="$NVNGROUP_ISSUES_TOKEN" ;;
+            *) echo "::error::Serviço ausente ou inválido: '$SERVICE'"; exit 1 ;;
+          esac
+
+          if [ -z "$NVNGROUP_ISSUES_TOKEN" ] || [ -z "$BRUNOCGC_ISSUES_TOKEN" ]; then
+            echo "::error::Configure NVNGROUP_ISSUES_TOKEN e BRUNOCGC_ISSUES_TOKEN nos secrets do repositório de origem."
+            exit 1
+          fi
 
           # Unique marker embedded in the issue body to identify mirrored issues.
           # Format: <!-- mirror-source: brunocgc/nvnplus#<number> -->
@@ -48,12 +63,13 @@ jobs:
           FULL_BODY=$(printf '> **Origem / Source:** %s\n> **Autor / Author:** @%s\n\n---\n\n%s\n\n%s' \
             "$ISSUE_URL" "$ISSUE_AUTHOR" "$ISSUE_BODY" "$SOURCE_MARKER")
 
-          # Helper: find the mirrored issue number in the target repo by the source marker
+          # Helper: find the mirrored issue number in a repository by the source marker
           find_target_issue() {
-            local query
-            query=$(printf 'repo:%s %s in:body' "$TARGET_REPO" "$SOURCE_MARKER")
+            local repo="${1:-$TARGET_REPO}" token="$BRUNOCGC_ISSUES_TOKEN" query
+            case "$repo" in nvngroup/*) token="$NVNGROUP_ISSUES_TOKEN" ;; esac
+            query=$(printf 'repo:%s %s in:body' "$repo" "$SOURCE_MARKER")
             curl -s \
-              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Authorization: Bearer $token" \
               -H "Accept: application/vnd.github+json" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
               "https://api.github.com/search/issues?q=$(python3 -c \
@@ -97,8 +113,13 @@ jobs:
           }
 
           if [ "$EVENT_ACTION" = "opened" ]; then
-            echo "Creating new issue in $TARGET_REPO..."
-            create_issue "$ISSUE_TITLE" "$FULL_BODY"
+            TARGET_ISSUE=$(find_target_issue)
+            if [ -n "$TARGET_ISSUE" ]; then
+              echo "Issue already routed to $TARGET_REPO#$TARGET_ISSUE. Skipping duplicate."
+            else
+              echo "Creating new issue in $TARGET_REPO..."
+              create_issue "$ISSUE_TITLE" "$FULL_BODY"
+            fi
 
           elif [ "$EVENT_ACTION" = "edited" ]; then
             TARGET_ISSUE=$(find_target_issue)
@@ -108,9 +129,28 @@ jobs:
             else
               echo "Updating mirrored issue #$TARGET_ISSUE in $TARGET_REPO..."
               patch_issue "$TARGET_ISSUE" \
-                "$(jq -n --arg t "$ISSUE_TITLE" --arg b "$FULL_BODY" '{title: $t, body: $b}')"
+                "$(jq -n --arg t "$ISSUE_TITLE" --arg b "$FULL_BODY" --arg s "$ISSUE_STATE" '{title: $t, body: $b, state: $s}')"
               echo "Issue #$TARGET_ISSUE updated."
             fi
+
+            # Close any old copies if the reporter changed the selected service.
+            for repo in nvngroup/nvnplus brunocgc/tv brunocgc/line4you nvngroup/apitu; do
+              [ "$repo" = "$TARGET_REPO" ] && continue
+              OLD_TARGET_ISSUE=$(find_target_issue "$repo")
+              if [ -n "$OLD_TARGET_ISSUE" ]; then
+                OLD_TARGET_REPO="$TARGET_REPO"
+                OLD_GH_TOKEN="$GH_TOKEN"
+                TARGET_REPO="$repo"
+                case "$repo" in
+                  nvngroup/*) GH_TOKEN="$NVNGROUP_ISSUES_TOKEN" ;;
+                  *) GH_TOKEN="$BRUNOCGC_ISSUES_TOKEN" ;;
+                esac
+                patch_issue "$OLD_TARGET_ISSUE" '{"state":"closed"}'
+                TARGET_REPO="$OLD_TARGET_REPO"
+                GH_TOKEN="$OLD_GH_TOKEN"
+                echo "Closed old copy $repo#$OLD_TARGET_ISSUE after service change."
+              fi
+            done
 
           elif [ "$EVENT_ACTION" = "closed" ]; then
             TARGET_ISSUE=$(find_target_issue)

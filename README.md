@@ -22,6 +22,8 @@ Bug reports, feature requests, and questions require selecting one service:
 - **Line4You** — Lineage 2
 - **APItu** — WhatsApp API
 
+On submission, the issue is copied to the selected service repository and remains open here for the reporter. The destination repositories are private, so access to the copy requires repository access.
+
 ### How to contribute
 
 | What you want to do | Where to go |
@@ -54,6 +56,8 @@ Ao abrir um relato de bug, solicitação de funcionalidade ou pergunta, selecion
 - **NvN.Plus TV** — IPTV
 - **Line4You** — Lineage 2
 - **APItu** — API WhatsApp
+
+Ao enviar, a issue é copiada para o repositório do serviço e permanece aberta aqui para quem relatou. Os repositórios de destino são privados; acessar a cópia exige permissão no repositório.
 
 ### Como contribuir
 
