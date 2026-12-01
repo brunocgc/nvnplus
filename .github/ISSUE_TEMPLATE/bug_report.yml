@@ -56,15 +56,6 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: instalacao
-    attributes:
-      label: Tipo de instalacao
-      options:
-        - Docker (recomendado)
-        - Manual
-        - Outro
-
   - type: checkboxes
     id: termos
     attributes:
