@@ -32,8 +32,10 @@ body:
   - type: input
     id: versao
     attributes:
-      label: Versao do NVN.PLUS (opcional)
-      placeholder: "ex: v1.1.9"
+      label: Versao do Sistema
+      placeholder: "ex: v3.3"
+    validations:
+      required: true
 
   - type: textarea
     id: contexto
